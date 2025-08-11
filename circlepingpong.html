@@ -31,13 +31,13 @@
 
   const centerX = W / 2;
   const centerY = H / 2;
-  const circleRadius = 245;
+  const circleRadius = 244;
 
   // Ball properties
   let ball = {
     x: centerX,
     y: centerY,
-    radius: 6,
+    radius: 9,
     speed: 0,
     angle: 0,
   };
@@ -100,7 +100,13 @@
   }
 
   function drawBall() {
-    ctx.fillStyle = '#00ff00';        // bright green fill
+    const gradient = ctx.createRadialGradient(ball.x, ball.y, ball.radius * 0.3, ball.x, ball.y, ball.radius);
+    gradient.addColorStop(0, 'rgba(100, 255, 100, 0.9)'); // soft bright green center
+    gradient.addColorStop(1, 'rgba(50, 150, 50, 0.3)');   // darker, transparent edges
+
+    ctx.fillStyle = gradient;
+    
+    // ctx.fillStyle = '#00ff00';        // bright green fill
     ctx.shadowColor = '#00ff00';      // neon green glow
     ctx.shadowBlur = 25;              // blur size for glow
 
@@ -112,7 +118,8 @@
   }
 
   function drawRacket() {
-  ctx.strokeStyle = '#00ff00'; // bright green
+    ctx.strokeStyle = 'rgba(100, 255, 100, 0.8)';
+  // ctx.strokeStyle = '#00ff00'; // bright green
   ctx.lineWidth = 8;
   ctx.lineCap = 'round';       // makes arc edges rounded and softer
 
@@ -232,6 +239,24 @@ function drawScanlines() {
   }
 }
 
+function drawStatic() {
+  const staticDensity = 300;  // Number of static dots per frame
+  ctx.fillStyle = 'rgba(0,255,0,0.2)'; // faint green dots
+
+  for (let i = 0; i < staticDensity; i++) {
+    // Random point inside bounding square of circle
+    const x = Math.random() * W;
+    const y = Math.random() * H;
+
+    // Check if inside circle area
+    const dx = x - centerX;
+    const dy = y - centerY;
+    if (dx*dx + dy*dy <= circleRadius * circleRadius) {
+      ctx.fillRect(x, y, 1, 1);
+    }
+  }
+}
+
   function draw() {
     ctx.clearRect(0, 0, W, H);
     // drawCircle();
@@ -240,7 +265,7 @@ function drawScanlines() {
 
     drawVignette();
     drawScanlines();
-  // drawGlowBorder();
+    drawStatic();
   }
 
   function loop() {
