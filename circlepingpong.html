@@ -26,12 +26,28 @@
 <script>
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
+
+  const margin = 20;
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  let size;
+  if (vw >= vh) {
+    // landscape — base size on height
+    size = Math.floor(vh * 0.9);
+  } else {
+    // portrait — base size on width
+    size = Math.floor(vw * 0.9);
+  }
+
+  canvas.width = size;
+  canvas.height = size;
+
   const W = canvas.width;
   const H = canvas.height;
 
   const centerX = W / 2;
   const centerY = H / 2;
-  const circleRadius = 244;
+  const circleRadius = (W / 2) - margin + 13;
 
   // Ball properties
   let ball = {
