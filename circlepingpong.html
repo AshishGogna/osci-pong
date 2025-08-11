@@ -4,18 +4,25 @@
 <meta charset="UTF-8" />
 <title>Circular Ping Pong</title>
 <style>
-  body {
-    display: flex; justify-content: center; align-items: center; height: 100vh;
-    background: #001100;  /* dark green background */
-    margin: 0;
-    font-family: monospace; /* retro terminal font if needed */
-  }
-  canvas {
-    background: #002200; /* slightly lighter dark green */
-    border-radius: 50%;
-    box-shadow: 0 0 2px #00ff00aa; /* subtle neon glow */
-    image-rendering: pixelated; /* crisp retro look */
-  }
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background: #001100;
+  margin: 0;
+  font-family: monospace;
+  overflow: hidden;       /* stop scrolling */
+  touch-action: none;     /* disable all browser touch gestures */
+}
+
+canvas {
+  background: #002200;
+  border-radius: 50%;
+  box-shadow: 0 0 2px #00ff00aa;
+  image-rendering: pixelated;
+  touch-action: none;     /* ensure canvas ignores gestures */
+}
 </style>
 
 </head>
@@ -105,8 +112,32 @@
 
     // Set racket angle to this angle
     racket.angle = angle;
-});
+  });
 
+  let touchStartX = null;
+  window.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 1) {
+      touchStartX = e.touches[0].clientX;
+    }
+  });
+
+  window.addEventListener('touchmove', (e) => {
+    if (touchStartX === null) return;
+
+    const touch = e.touches[0];
+    const deltaX = touch.clientX - touchStartX;
+
+    // Sensitivity — adjust multiplier if too fast/slow
+    racket.angle -= deltaX * 0.005;
+
+    // Update start point so drag feels continuous
+    touchStartX = touch.clientX;
+  });
+
+  window.addEventListener('touchend', () => {
+    touchStartX = null;
+  });
+  
   function drawCircle() {
     ctx.strokeStyle = '#555';
     ctx.lineWidth = 1;
@@ -233,45 +264,45 @@
   }
 
   function drawVignette() {
-  const gradient = ctx.createRadialGradient(centerX, centerY, circleRadius * 0.7, centerX, centerY, circleRadius);
-  gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');     // transparent center
-  gradient.addColorStop(1, 'rgba(0, 0, 0, 0.2)');   // dark edges
+    const gradient = ctx.createRadialGradient(centerX, centerY, circleRadius * 0.7, centerX, centerY, circleRadius);
+    gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');     // transparent center
+    gradient.addColorStop(1, 'rgba(0, 0, 0, 0.2)');   // dark edges
 
-  ctx.fillStyle = gradient;
-  ctx.beginPath();
-  ctx.arc(centerX, centerY, circleRadius * 2, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawScanlines() {
-  ctx.strokeStyle = 'rgba(0, 255, 0, 0.2)'; // very faint green lines
-  ctx.lineWidth = 0.5;
-
-  for(let y = 0; y < H; y += 3) {
+    ctx.fillStyle = gradient;
     ctx.beginPath();
-    ctx.moveTo(centerX - circleRadius - 5, y);
-    ctx.lineTo(centerX + circleRadius + 5, y);
-    ctx.stroke();
+    ctx.arc(centerX, centerY, circleRadius * 2, 0, Math.PI * 2);
+    ctx.fill();
   }
-}
 
-function drawStatic() {
-  const staticDensity = 300;  // Number of static dots per frame
-  ctx.fillStyle = 'rgba(0,255,0,0.2)'; // faint green dots
+  function drawScanlines() {
+    ctx.strokeStyle = 'rgba(0, 255, 0, 0.2)'; // very faint green lines
+    ctx.lineWidth = 0.5;
 
-  for (let i = 0; i < staticDensity; i++) {
-    // Random point inside bounding square of circle
-    const x = Math.random() * W;
-    const y = Math.random() * H;
-
-    // Check if inside circle area
-    const dx = x - centerX;
-    const dy = y - centerY;
-    if (dx*dx + dy*dy <= circleRadius * circleRadius) {
-      ctx.fillRect(x, y, 1, 1);
+    for(let y = 0; y < H; y += 3) {
+      ctx.beginPath();
+      ctx.moveTo(centerX - circleRadius - 5, y);
+      ctx.lineTo(centerX + circleRadius + 5, y);
+      ctx.stroke();
     }
   }
-}
+
+  function drawStatic() {
+    const staticDensity = 300;  // Number of static dots per frame
+    ctx.fillStyle = 'rgba(0,255,0,0.2)'; // faint green dots
+
+    for (let i = 0; i < staticDensity; i++) {
+      // Random point inside bounding square of circle
+      const x = Math.random() * W;
+      const y = Math.random() * H;
+
+      // Check if inside circle area
+      const dx = x - centerX;
+      const dy = y - centerY;
+      if (dx*dx + dy*dy <= circleRadius * circleRadius) {
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
