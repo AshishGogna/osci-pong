@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Circular Ping Pong</title>
+<style>
+  body {
+    display: flex; justify-content: center; align-items: center; height: 100vh;
+    background: #222;
+    margin: 0;
+  }
+  canvas {
+    background: #111;
+    border-radius: 50%;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="500" height="500"></canvas>
+
+<script>
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+
+  const centerX = W / 2;
+  const centerY = H / 2;
+  const circleRadius = 200;
+
+  // Ball properties
+  let ball = {
+    x: centerX,
+    y: centerY,
+    radius: 10,
+    speed: 0,
+    angle: 0,
+  };
+
+  // Racket properties
+  let racket = {
+    radius: circleRadius, // on circle circumference
+    width: 60, // racket arc width in degrees
+    angle: 0,  // position angle in radians
+    speed: 0.05, // radians per frame when moving
+  };
+
+  let leftPressed = false;
+  let rightPressed = false;
+  let ballStarted = false;
+
+
+  // Controls
+  window.addEventListener('keydown', e => {
+    if(e.key === 'ArrowLeft') leftPressed = true;
+    if(e.key === 'ArrowRight') rightPressed = true;
+  });
+  window.addEventListener('keyup', e => {
+    if(e.key === 'ArrowLeft') leftPressed = false;
+    if(e.key === 'ArrowRight') rightPressed = false;
+  });
+  window.addEventListener('click', () => {
+    if (!ballStarted) {
+        ball.angle = racket.angle;  // point towards racket direction
+        ball.speed = 4;             // start moving
+        ballStarted = true;
+    }
+  });
+  window.addEventListener('mousemove', (e) => {
+    // Get bounding rect to handle canvas position in page
+    const rect = canvas.getBoundingClientRect();
+
+    // Mouse position relative to canvas top-left
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    // Vector from center to mouse
+    const dx = mouseX - centerX;
+    const dy = mouseY - centerY;
+
+    // Angle from center to mouse pointer
+    let angle = Math.atan2(dy, dx);
+    if(angle < 0) angle += 2 * Math.PI;
+
+    // Set racket angle to this angle
+    racket.angle = angle;
+});
+
+  function drawCircle() {
+    ctx.strokeStyle = '#555';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, circleRadius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  function drawBall() {
+    ctx.fillStyle = '#0f0';
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawRacket() {
+    ctx.strokeStyle = '#f00';
+    ctx.lineWidth = 8;
+
+    const startAngle = racket.angle - (racket.width * Math.PI / 180) / 2;
+    const endAngle = racket.angle + (racket.width * Math.PI / 180) / 2;
+
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, racket.radius + 5, startAngle, endAngle);
+    ctx.stroke();
+  }
+
+  let hitCooldown = 0;
+  function update() {
+    if (hitCooldown > 0) hitCooldown--;
+
+    // Move racket
+    if(leftPressed) racket.angle -= racket.speed;
+    if(rightPressed) racket.angle += racket.speed;
+
+    // Move ball
+    ball.x += ball.speed * Math.cos(ball.angle);
+    ball.y += ball.speed * Math.sin(ball.angle);
+
+    // Calculate distance from center
+    const dx = ball.x - centerX;
+    const dy = ball.y - centerY;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+
+    // Bounce off circle boundary
+    // if(dist + ball.radius > circleRadius) {
+    //   // Reflect ball angle based on normal at point of contact
+
+    //   // Normal angle = angle from center to ball
+    //   const normalAngle = Math.atan2(dy, dx);
+    //   // Incoming angle = ball.angle
+    //   // Reflection formula: reflectedAngle = 2 * normalAngle - incomingAngle + PI
+    //   ball.angle = 2 * normalAngle - ball.angle + Math.PI;
+
+    //   // Move ball just inside boundary
+    //   ball.x = centerX + (circleRadius - ball.radius) * Math.cos(normalAngle);
+    //   ball.y = centerY + (circleRadius - ball.radius) * Math.sin(normalAngle);
+    // }
+
+    // Check racket hit
+
+    // Ball angle around circle center
+    let ballAngle = Math.atan2(dy, dx);
+    if(ballAngle < 0) ballAngle += 2 * Math.PI;
+
+    // Racket start and end angles (0-2PI)
+    let racketStart = racket.angle - (racket.width * Math.PI / 180) / 2;
+    let racketEnd = racket.angle + (racket.width * Math.PI / 180) / 2;
+
+    // Normalize angles to 0-2PI
+    if(racketStart < 0) racketStart += 2 * Math.PI;
+    if(racketEnd < 0) racketEnd += 2 * Math.PI;
+    if(racketStart > 2 * Math.PI) racketStart -= 2 * Math.PI;
+    if(racketEnd > 2 * Math.PI) racketEnd -= 2 * Math.PI;
+
+    let inRacketArc = false;
+
+    if(racketStart < racketEnd) {
+      inRacketArc = ballAngle >= racketStart && ballAngle <= racketEnd;
+    } else {
+      // arc crosses 0 radians line
+      inRacketArc = ballAngle >= racketStart || ballAngle <= racketEnd;
+    }
+
+    // Check if ball is near racket radius
+    const nearRacket = Math.abs(dist - racket.radius) < ball.radius + 5;
+
+    if (inRacketArc && nearRacket && hitCooldown === 0) {
+      console.log("HIT");
+      hitCooldown = 5; // ignore hits for next 5 frames
+    // }
+    // if(inRacketArc && nearRacket) {
+    //   // Bounce ball
+
+      // Normal at racket = racket.angle
+      const normalAngle = racket.angle;
+      ball.angle = 2 * normalAngle - ball.angle + Math.PI;
+
+      // Push ball outside racket to avoid sticking
+      ball.x = centerX + (racket.radius - ball.radius + 5) * Math.cos(ballAngle);
+      ball.y = centerY + (racket.radius - ball.radius + 5) * Math.sin(ballAngle);
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    drawCircle();
+    drawBall();
+    drawRacket();
+  }
+
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  loop();
+</script>
+
+</body>
+</html>
