@@ -6,14 +6,18 @@
 <style>
   body {
     display: flex; justify-content: center; align-items: center; height: 100vh;
-    background: #222;
+    background: #001100;  /* dark green background */
     margin: 0;
+    font-family: monospace; /* retro terminal font if needed */
   }
   canvas {
-    background: #111;
+    background: #002200; /* slightly lighter dark green */
     border-radius: 50%;
+    box-shadow: 0 0 2px #00ff00aa; /* subtle neon glow */
+    image-rendering: pixelated; /* crisp retro look */
   }
 </style>
+
 </head>
 <body>
 
@@ -27,13 +31,13 @@
 
   const centerX = W / 2;
   const centerY = H / 2;
-  const circleRadius = 200;
+  const circleRadius = 245;
 
   // Ball properties
   let ball = {
     x: centerX,
     y: centerY,
-    radius: 10,
+    radius: 6,
     speed: 0,
     angle: 0,
   };
@@ -89,30 +93,44 @@
 
   function drawCircle() {
     ctx.strokeStyle = '#555';
-    ctx.lineWidth = 5;
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(centerX, centerY, circleRadius, 0, Math.PI * 2);
     ctx.stroke();
   }
 
   function drawBall() {
-    ctx.fillStyle = '#0f0';
+    ctx.fillStyle = '#00ff00';        // bright green fill
+    ctx.shadowColor = '#00ff00';      // neon green glow
+    ctx.shadowBlur = 25;              // blur size for glow
+
     ctx.beginPath();
     ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
     ctx.fill();
+
+    ctx.shadowBlur = 0;               // reset shadow blur
   }
 
   function drawRacket() {
-    ctx.strokeStyle = '#f00';
-    ctx.lineWidth = 8;
+  ctx.strokeStyle = '#00ff00'; // bright green
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';       // makes arc edges rounded and softer
 
-    const startAngle = racket.angle - (racket.width * Math.PI / 180) / 2;
-    const endAngle = racket.angle + (racket.width * Math.PI / 180) / 2;
+  // Neon glow effect
+  ctx.shadowColor = '#00ff00';  // bright green shadow
+  ctx.shadowBlur = 40;          // bigger blur for softer glow
 
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, racket.radius + 5, startAngle, endAngle);
-    ctx.stroke();
-  }
+  const startAngle = racket.angle - (racket.width * Math.PI / 180) / 2;
+  const endAngle = racket.angle + (racket.width * Math.PI / 180) / 2;
+
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, racket.radius + 5, startAngle, endAngle);
+  ctx.stroke();
+
+  // Reset shadowBlur so it doesn't affect other drawings
+  ctx.shadowBlur = 0;
+  ctx.lineCap = 'butt';         // reset to default if needed
+}
 
   let hitCooldown = 0;
   function update() {
@@ -191,11 +209,38 @@
     }
   }
 
+  function drawVignette() {
+  const gradient = ctx.createRadialGradient(centerX, centerY, circleRadius * 0.7, centerX, centerY, circleRadius);
+  gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');     // transparent center
+  gradient.addColorStop(1, 'rgba(0, 0, 0, 0.2)');   // dark edges
+
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, circleRadius * 2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawScanlines() {
+  ctx.strokeStyle = 'rgba(0, 255, 0, 0.2)'; // very faint green lines
+  ctx.lineWidth = 0.5;
+
+  for(let y = 0; y < H; y += 3) {
+    ctx.beginPath();
+    ctx.moveTo(centerX - circleRadius - 5, y);
+    ctx.lineTo(centerX + circleRadius + 5, y);
+    ctx.stroke();
+  }
+}
+
   function draw() {
     ctx.clearRect(0, 0, W, H);
-    drawCircle();
+    // drawCircle();
     drawBall();
     drawRacket();
+
+    drawVignette();
+    drawScanlines();
+  // drawGlowBorder();
   }
 
   function loop() {
