@@ -35,6 +35,53 @@ canvas {
     text-shadow: 0 0 5px #0f0, 0 0 10px #0f0;
     margin-bottom: 10px;
 }
+
+.menu {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Press Start 2P', monospace;
+    color: #0f0;
+    text-align: center;
+    user-select: none;
+    z-index: 10;
+    display: none;
+    pointer-events: auto;
+    padding: 30px 40px;
+    border-radius: 12px;
+    min-width: 300px;
+  }
+
+  #gameStartHud {
+    display: block;
+  }
+
+  #gameOverMessage {
+    font-size: 48px;
+    margin-bottom: 25px;
+    text-shadow: 0 0 10px #0f0, 0 0 20px #0f0;
+  }
+
+  .menu button {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 16px;
+    padding: 12px 24px;
+    margin: 0 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    background: rgba(0,0,0,0);
+    color: #0f0;
+    border: 1px solid #0f0;
+    transition: background-color 0.3s, box-shadow 0.3s;
+  }
+
+  .menu button:hover {
+    background-color: #0f0;
+    color: #003300;
+    /* box-shadow: 0 0 5px #0f0, 0 0 10px #0f0; */
+    cursor: pointer;
+  }
 </style>
 
 </head>
@@ -43,6 +90,19 @@ canvas {
   <div id="hud">
     <span id="speedLabel">BALL SPEED: 1x</span>
   </div>
+
+  <div class="menu" id="gameStartHud">
+    <div id="gameOverMessage">GALACTIC PONG</div>
+    <!-- <button id="newGameBtn">PLAY</button> -->
+    <p>tap anywhere to start playing</p>
+  </div>
+
+  <div class="menu" id="gameOverHud">
+    <div id="gameOverMessage">GAME OVER</div>
+    <button id="newGameBtn">NEW GAME</button>
+    <button id="restartBtn">RESTART FROM DEATH</button>
+  </div>
+
 <canvas id="game" width="500" height="500"></canvas>
 
 <script>
@@ -111,7 +171,9 @@ canvas {
         ball.angle = racket.angle;  // point towards racket direction
         ball.speed = baseSpeed;             // start moving
         ballStarted = true;
-    }
+        document.getElementById('gameStartHud').style.display = 'none';
+        document.getElementById('gameOverHud').style.display = 'none';
+      }
   });
   window.addEventListener('mousemove', (e) => {
     // Get bounding rect to handle canvas position in page
@@ -236,6 +298,8 @@ canvas {
     if (dist + ball.radius > circleRadius) {
       gameEnded = true;
       createExplosion(ball.x, ball.y);
+      document.getElementById('gameOverHud').style.display = 'block';
+      document.getElementById('gameStartHud').style.display = 'none';
       return;
     }
 
@@ -284,7 +348,7 @@ canvas {
 
     if (inRacketArc && nearRacket && hitCooldown === 0) {
       console.log("HIT");
-      hitCooldown = 8; // ignore hits for next 5 frames
+      hitCooldown = 5; // ignore hits for next 5 frames
       createSparks(ball.x, ball.y, 20);
     // }
     // if(inRacketArc && nearRacket) {
@@ -475,7 +539,7 @@ function drawSparks() {
       return;
     } else {
       // drawCircle();
-      drawBall();
+      if (ball.speed > 0) drawBall();
       drawRacket();
     }
 
