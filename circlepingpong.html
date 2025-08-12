@@ -23,11 +23,26 @@ canvas {
   image-rendering: pixelated;
   touch-action: none;     /* ensure canvas ignores gestures */
 }
+
+#hud {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+    text-align: center;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 18px;
+    color: #0f0;
+    text-shadow: 0 0 5px #0f0, 0 0 10px #0f0;
+    margin-bottom: 10px;
+}
 </style>
 
 </head>
 <body>
 
+  <div id="hud">
+    <span id="speedLabel">BALL SPEED: 1x</span>
+  </div>
 <canvas id="game" width="500" height="500"></canvas>
 
 <script>
@@ -57,6 +72,7 @@ canvas {
   const circleRadius = (W / 2) - margin + 13;
 
   // Ball properties
+  const baseSpeed = 4;
   let ball = {
     x: centerX,
     y: centerY,
@@ -77,6 +93,9 @@ canvas {
   let rightPressed = false;
   let ballStarted = false;
 
+  // Difficulty settings
+  const SPEED_INCREMENT = 0.002; // increase per frame
+  const MAX_BALL_SPEED = 12;     // cap speed
 
   // Controls
   window.addEventListener('keydown', e => {
@@ -90,7 +109,7 @@ canvas {
   window.addEventListener('click', () => {
     if (!ballStarted) {
         ball.angle = racket.angle;  // point towards racket direction
-        ball.speed = 4;             // start moving
+        ball.speed = baseSpeed;             // start moving
         ballStarted = true;
     }
   });
@@ -190,6 +209,11 @@ canvas {
   function update() {
     if (hitCooldown > 0) hitCooldown--;
 
+    // Increase ball speed gradually if the ball is moving
+    if (ballStarted && ball.speed < MAX_BALL_SPEED) {
+      ball.speed += SPEED_INCREMENT;
+    }
+    
     // Move racket
     if(leftPressed) racket.angle -= racket.speed;
     if(rightPressed) racket.angle += racket.speed;
@@ -248,7 +272,7 @@ canvas {
 
     if (inRacketArc && nearRacket && hitCooldown === 0) {
       console.log("HIT");
-      hitCooldown = 5; // ignore hits for next 5 frames
+      hitCooldown = 8; // ignore hits for next 5 frames
     // }
     // if(inRacketArc && nearRacket) {
     //   // Bounce ball
@@ -258,8 +282,9 @@ canvas {
       ball.angle = 2 * normalAngle - ball.angle + Math.PI;
 
       // Push ball outside racket to avoid sticking
-      ball.x = centerX + (racket.radius - ball.radius + 5) * Math.cos(ballAngle);
-      ball.y = centerY + (racket.radius - ball.radius + 5) * Math.sin(ballAngle);
+      const safeDistance = racket.radius - ball.radius - 6; 
+      ball.x = centerX + safeDistance * Math.cos(ballAngle);
+      ball.y = centerY + safeDistance * Math.sin(ballAngle);
     }
   }
 
@@ -319,6 +344,9 @@ canvas {
     update();
     draw();
     requestAnimationFrame(loop);
+
+    let speedMultiplier = (ball.speed / baseSpeed).toFixed(1);
+    document.getElementById('speedLabel').textContent = `SPEED: ${speedMultiplier}x`;
   }
 
   loop();
