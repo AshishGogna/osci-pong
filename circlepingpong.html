@@ -629,7 +629,7 @@ function drawSparks() {
     let speedMultiplier = (ball.speed / baseSpeed).toFixed(1);
     document.querySelector('#hud div:nth-child(1) .value').textContent = `${speedMultiplier}x`;
     document.querySelector('#hud div:nth-child(2) .value').textContent = score;
-    document.querySelector('#hud div:nth-child(3) .value').textContent = highScore; 
+    document.querySelector('#hud div:nth-child(3) .value').textContent = score; 
 }
 
   loop();
