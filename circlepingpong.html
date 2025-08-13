@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Circular Ping Pong</title>
+<title>OSCI PONG</title>
 <style>
 body {
   display: flex;
@@ -133,6 +133,13 @@ canvas {
 .blink {
   animation: blinkGreen 0.5s steps(1) infinite;
 }
+
+.branding {
+  position: absolute;
+  /* right: 10px; */
+  bottom: 10px;
+  color: #0f0;
+}
 </style>
 
 </head>
@@ -150,11 +157,25 @@ canvas {
 
 
   <div class="menu" id="gameStartHud">
-    <div id="gameOverMessage">GALACTIC PONG</div>
-    <!-- <button id="newGameBtn">PLAY</button> -->
+    <div id="gameOverMessage">OSCI PONG</div>
     <p>tap anywhere to start playing</p>
   </div>
 
+  <div id="brand" class="branding" style="display:flex; align-items:center; gap:8px; font-family: monospace; color:#0f0;">
+    <p style="margin:0;">A GAME BY ASHISH GOGNA</p>
+    
+    <!-- X / Twitter -->
+    <a href="https://x.com/gognaa" target="_blank" style="cursor:pointer; display:inline-block;">
+      <img src="xLogo.svg" alt="X" width="16" height="16" style="cursor:pointer;">
+    </a>
+              
+    <!-- Instagram -->
+    <a href="https://www.instagram.com/gognaashish" target="_blank" style="color:#0f0; text-decoration:none; cursor: pointer;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M7 2C4.24 2 2 4.24 2 7v10c0 2.76 2.24 5 5 5h10c2.76 0 5-2.24 5-5V7c0-2.76-2.24-5-5-5H7zm10 2c1.66 0 3 1.34 3 3v10c0 1.66-1.34 3-3 3H7c-1.66 0-3-1.34-3-3V7c0-1.66 1.34-3 3-3h10zm-5 3a5 5 0 100 10 5 5 0 000-10zm0 2a3 3 0 110 6 3 3 0 010-6zm4.5-.5a1 1 0 100 2 1 1 0 000-2z"/>
+      </svg>
+    </a>
+  </div>
   <div class="menu" id="gameOverHud">
     <div id="gameOverMessage">GAME OVER</div>
     <button id="newGameBtn">NEW GAME</button>
@@ -241,6 +262,7 @@ canvas {
         ballStarted = true;
         document.getElementById('gameStartHud').style.display = 'none';
         document.getElementById('gameOverHud').style.display = 'none';
+        document.getElementById('brand').style.display = 'none';
 
         var sound = document.getElementById('clickSound');
     sound.volume = 0.9;
@@ -485,6 +507,7 @@ function clearAllTimeouts() {
       if (dist + ball.radius > circleRadius) {
         gameEnded = true;
         createExplosion(ball.x, ball.y);
+        document.getElementById('brand').style.display = 'flex';
         document.getElementById('gameOverHud').style.display = 'block';
         document.getElementById('gameStartHud').style.display = 'none';
         document.getElementById('hud').classList.add('blink');
@@ -580,7 +603,7 @@ function clearAllTimeouts() {
     }
 
     updateSparks();
-    trySpawnPickup();
+    if (ballStarted == true) trySpawnPickup();
     updatePickups();
   }
 
