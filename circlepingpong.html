@@ -163,6 +163,7 @@ canvas {
 
 <canvas id="game" width="500" height="500"></canvas>
 
+<audio id="musicSound" src="music.mp3" preload="auto"></audio>
 <audio id="clickSound" src="click.mp3" preload="auto"></audio>
 <audio id="hitSound" src="metalHit.mp3" preload="auto"></audio>
 <audio id="powerUpSound" src="powerUp.mp3" preload="auto"></audio>
@@ -241,8 +242,13 @@ canvas {
         document.getElementById('gameStartHud').style.display = 'none';
         document.getElementById('gameOverHud').style.display = 'none';
 
-        const sound = document.getElementById('clickSound');
+        var sound = document.getElementById('clickSound');
     sound.volume = 0.9;
+    sound.currentTime = 0;
+    sound.play();
+
+    sound = document.getElementById('musicSound');
+    sound.volume = 0.2;
     sound.currentTime = 0;
     sound.play();
 
@@ -484,10 +490,14 @@ function clearAllTimeouts() {
         document.getElementById('hud').classList.add('blink');
 
         // --- PLAY SOUND ---
-        const sound = document.getElementById('gameOverSound');
+        var sound = document.getElementById('gameOverSound');
         sound.volume = 0.1;
         sound.currentTime = 0;
         sound.play();
+
+        sound = document.getElementById('musicSound');
+        sound.pause();
+        sound.currentTime = 0;
 
         return;
       }
