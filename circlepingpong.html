@@ -588,13 +588,17 @@ function clearAllTimeouts() {
 
       // Normal at racket = racket.angle
       const normalAngle = racket.angle;
-      ball.angle = 2 * normalAngle - ball.angle + Math.PI;
+      var newAngle = 2 * normalAngle - ball.angle + Math.PI;
+      console.log('new angle: ', newAngle);
 
+      ball.angle = newAngle;
+      
       // Push ball outside racket to avoid sticking
       const safeDistance = racket.radius - ball.radius - 6; 
       ball.x = centerX + safeDistance * Math.cos(ballAngle);
       ball.y = centerY + safeDistance * Math.sin(ballAngle);
 
+      
        // --- PLAY SOUND ---
       const sound = document.getElementById('hitSound');
       sound.volume = 0.3;
