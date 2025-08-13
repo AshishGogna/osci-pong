@@ -56,6 +56,23 @@ canvas {
   font-variant-numeric: tabular-nums; /* better number alignment */
 }
 
+#hudRight {
+  position: absolute;
+  /* top: 10px; */
+  /* right: 10px; */
+  font-family: 'Press Start 2P', monospace;
+  font-size: 18px;
+  color: #0f0;
+  text-shadow: 0 0 5px #0f0, 0 0 10px #0f0;
+  opacity: 0.5;
+}
+
+#hudRight > .hudRightLabel {
+  /* font-family: 'Press Start 2P', monospace;
+  font-size: 18px;
+  color: #0f0;
+  text-shadow: 0 0 5px #0f0, 0 0 10px #0f0; */
+}
 
 .menu {
     position: absolute;
@@ -127,6 +144,11 @@ canvas {
     <div><span class="label">HIGH SCORE:</span><span class="value">10</span></div>
   </div>
 
+  <div id="hudRight">
+    <div class="hudRightLabel" id="powerUpLabel"></div>
+  </div>
+
+
   <div class="menu" id="gameStartHud">
     <div id="gameOverMessage">GALACTIC PONG</div>
     <!-- <button id="newGameBtn">PLAY</button> -->
@@ -141,6 +163,11 @@ canvas {
 
 <canvas id="game" width="500" height="500"></canvas>
 
+<audio id="clickSound" src="click.mp3" preload="auto"></audio>
+<audio id="hitSound" src="metalHit.mp3" preload="auto"></audio>
+<audio id="powerUpSound" src="powerUp.mp3" preload="auto"></audio>
+<audio id="gameOverSound" src="gameOver.mp3" preload="auto"></audio>
+
 <script>
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
@@ -151,10 +178,10 @@ canvas {
   let size;
   if (vw >= vh) {
     // landscape — base size on height
-    size = Math.floor(vh * 0.9);
+    size = Math.floor(vh * 0.8);
   } else {
     // portrait — base size on width
-    size = Math.floor(vw * 0.9);
+    size = Math.floor(vw * 0.8);
   }
 
   canvas.width = size;
@@ -213,6 +240,12 @@ canvas {
         ballStarted = true;
         document.getElementById('gameStartHud').style.display = 'none';
         document.getElementById('gameOverHud').style.display = 'none';
+
+        const sound = document.getElementById('clickSound');
+    sound.volume = 0.9;
+    sound.currentTime = 0;
+    sound.play();
+
       }
   });
   window.addEventListener('mousemove', (e) => {
@@ -262,14 +295,27 @@ canvas {
   document.getElementById('newGameBtn').addEventListener('click', () => {
     event.stopPropagation(); 
     resetGame();
+
+    const sound = document.getElementById('clickSound');
+    sound.volume = 0.9;
+    sound.currentTime = 0;
+    sound.play();
   });
 
   document.getElementById('restartBtn').addEventListener('click', () => {
     event.stopPropagation(); 
     resetGameFromDeath();
+
+    const sound = document.getElementById('clickSound');
+    sound.volume = 0.9;
+    sound.currentTime = 0;
+    sound.play();
   });
   
   function resetGameFromDeath() {
+    clearAllTimeouts();
+  resetAllPickups();
+
       // Reset ball to center, speed 0, angle 0
       ball.x = centerX;
       ball.y = centerY;
@@ -293,6 +339,8 @@ canvas {
   timeSinceLastSpawn = 0;
   spawnTimer = 0
 
+  document.getElementById('powerUpLabel').textContent = ``;
+
   // Hide game over menu, show start menu
   document.getElementById('gameOverHud').style.display = 'none';
   document.getElementById('gameStartHud').style.display = 'block';
@@ -302,6 +350,9 @@ canvas {
 
   function resetGame() {
     score = 0;
+
+    clearAllTimeouts();
+  resetAllPickups();
 
   // Reset ball to center, speed 0, angle 0
   ball.x = centerX;
@@ -327,10 +378,21 @@ canvas {
   timeSinceLastSpawn = 0;
   spawnTimer = 0
 
+  document.getElementById('powerUpLabel').textContent = ``;
+  clearAllTimeouts();
+  resetAllPickups();
+
   // Hide game over menu, show start menu
   document.getElementById('gameOverHud').style.display = 'none';
   document.getElementById('gameStartHud').style.display = 'block';
   document.getElementById('hud').classList.remove('blink');
+}
+
+function clearAllTimeouts() {
+  const highestId = setTimeout(() => {}); // get the last timeout ID
+  for (let i = 0; i <= highestId; i++) {
+    clearTimeout(i);
+  }
 }
   
   function drawCircle() {
@@ -420,6 +482,13 @@ canvas {
         document.getElementById('gameOverHud').style.display = 'block';
         document.getElementById('gameStartHud').style.display = 'none';
         document.getElementById('hud').classList.add('blink');
+
+        // --- PLAY SOUND ---
+        const sound = document.getElementById('gameOverSound');
+        sound.volume = 0.1;
+        sound.currentTime = 0;
+        sound.play();
+
         return;
       }
     } else {
@@ -438,6 +507,12 @@ canvas {
         ball.y = centerY + (circleRadius - ball.radius) * Math.sin(normalAngle);
 
         createSparks(ball.x, ball.y, 20);
+
+        const sound = document.getElementById('hitSound');
+        sound.volume = 0.3;
+        sound.currentTime = 0;
+        sound.play();
+
       }
     }
 
@@ -486,6 +561,12 @@ canvas {
       const safeDistance = racket.radius - ball.radius - 6; 
       ball.x = centerX + safeDistance * Math.cos(ballAngle);
       ball.y = centerY + safeDistance * Math.sin(ballAngle);
+
+       // --- PLAY SOUND ---
+      const sound = document.getElementById('hitSound');
+      sound.volume = 0.3;
+      sound.currentTime = 0;
+      sound.play();
     }
 
     updateSparks();
@@ -705,7 +786,7 @@ function trySpawnPickup() {
 
     // Randomly pick one from the chosen list
     const type = typeList[Math.floor(Math.random() * typeList.length)];
-
+    // const type = 'forceField';
     // Spawn at random angle far from paddle
     activePickups.push({
       type,
@@ -742,27 +823,63 @@ function updatePickups() {
   }
 }
 
+function resetAllPickups() {
+  forceField = false; 
+  racket.width = 60; 
+  if (oldBallSpeed != -1) {
+    ball.speed = oldBallSpeed;
+    oldBallSpeed = -1;
+  }
+}
+
+var oldBallSpeed = -1;
 function applyPickupEffect(type) {
+  clearAllTimeouts();
+  resetAllPickups();
   switch(type) {
     case 'slowMo':
       // var oldBallSpeed = ball.speed;
       ball.speed = Math.max(ball.speed * 0.5, 1);
-      // setTimeout(() => { ball.speed = oldBallSpeed; }, 10000);
+      if (ball.speed < 0.5) ball.speed = 0.5;
+      document.getElementById('powerUpLabel').textContent = `SLOW MO ON`;
+      setTimeout(() => { 
+        document.getElementById('powerUpLabel').textContent = ``;
+        // ball.speed = oldBallSpeed; 
+      }, 10000);
       break;
     case 'forceField':
       forceField = true;
-      setTimeout(() => { forceField = false; }, 10000);
+      document.getElementById('powerUpLabel').textContent = `FORCE FIELD ON`;
+      setTimeout(() => { 
+        forceField = false; 
+        document.getElementById('powerUpLabel').textContent = ``;
+      }, 10000);
       break;
     case 'halfRacket':
       racket.width = 30; // shrink temporarily
-      setTimeout(() => { racket.width = 60; }, 10000);
+      document.getElementById('powerUpLabel').textContent = `SHRINK ON`;
+      setTimeout(() => { 
+        racket.width = 60; 
+        document.getElementById('powerUpLabel').textContent = ``;
+      }, 10000);
       break;
     case 'multiBall':
-      var oldBallSpeed = ball.speed;
+      oldBallSpeed = ball.speed;
       ball.speed = Math.min(ball.speed * 2, MAX_BALL_SPEED);
-      setTimeout(() => { ball.speed = oldBallSpeed; }, 10000);
+      document.getElementById('powerUpLabel').textContent = `CHAOS ON`;
+      setTimeout(() => { 
+        ball.speed = oldBallSpeed; 
+        oldBallSpeed = -1;
+        document.getElementById('powerUpLabel').textContent = ``;
+      }, 10000);
       break;
-    }
+  }
+
+  // --- PLAY SOUND ---
+  const sound = document.getElementById('powerUpSound');
+  sound.volume = 0.2;
+  sound.currentTime = 0;
+  sound.play();
 }
 
 // Draw pickups
