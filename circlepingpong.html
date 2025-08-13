@@ -1,8 +1,49 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<title>OSCI PONG</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- Page title (includes your name for branding) -->
+  <title>OSCI PONG - A Fun Circular Ping Pong Game by Ashish Gogna</title>
+  
+  <!-- Meta description (short, compelling, includes your name and keywords) -->
+  <meta name="description" content="Play OSCI PONG, a fun circular ping pong game created by Ashish Gogna. Experience fast-paced arcade action with personal branding by Ashish Gogna.">
+  
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:title" content="OSCI PONG - Game by Ashish Gogna">
+  <meta property="og:description" content="Try OSCI PONG, a fast-paced circular ping pong game developed by Ashish Gogna. Fun and addictive gameplay!">
+  <meta property="og:type" content="game">
+  <meta property="og:url" content="https://yourwebsite.com/">
+  <meta property="og:image" content="favicon_io/android-chrome-512x512.png">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="OSCI PONG - Game by Ashish Gogna">
+  <meta name="twitter:description" content="Play OSCI PONG, a circular ping pong game made by Ashish Gogna.">
+  <meta name="twitter:image" content="favicon_io/android-chrome-512x512.png">
+
+  <!-- Standard favicons -->
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon_io/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon_io/favicon-16x16.png">
+  <link rel="shortcut icon" href="favicon_io/favicon.ico">
+
+  <!-- Apple touch icon for iOS -->
+  <link rel="apple-touch-icon" sizes="180x180" href="favicon_io/apple-touch-icon.png">
+
+  <!-- Android / PWA icons -->
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon_io/android-chrome-192x192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="favicon_io/android-chrome-512x512.png">
+
+  <!-- Web app manifest -->
+  <link rel="manifest" href="favicon_io/site.webmanifest">
+
+  <!-- Optional theme color for mobile browsers -->
+  <meta name="theme-color" content="#0f0">
+
+  <!-- Optional SEO keywords (include your personal branding + game keywords) -->
+  <meta name="keywords" content="Ashish Gogna, OSCI PONG, circular ping pong, arcade game, online game, HTML5 game, browser game, mobile game">
+
 <style>
 body {
   display: flex;
@@ -503,6 +544,64 @@ function clearAllTimeouts() {
     const dy = ball.y - centerY;
     const dist = Math.sqrt(dx*dx + dy*dy);
 
+    // Check racket hit
+
+    // Ball angle around circle center
+    let ballAngle = Math.atan2(dy, dx);
+    if(ballAngle < 0) ballAngle += 2 * Math.PI;
+
+    // Racket start and end angles (0-2PI)
+    let racketStart = racket.angle - (racket.width * Math.PI / 180) / 2;
+    let racketEnd = racket.angle + (racket.width * Math.PI / 180) / 2;
+
+    // Normalize angles to 0-2PI
+    if(racketStart < 0) racketStart += 2 * Math.PI;
+    if(racketEnd < 0) racketEnd += 2 * Math.PI;
+    if(racketStart > 2 * Math.PI) racketStart -= 2 * Math.PI;
+    if(racketEnd > 2 * Math.PI) racketEnd -= 2 * Math.PI;
+
+    let inRacketArc = false;
+
+    if(racketStart < racketEnd) {
+      inRacketArc = ballAngle >= racketStart && ballAngle <= racketEnd;
+    } else {
+      // arc crosses 0 radians line
+      inRacketArc = ballAngle >= racketStart || ballAngle <= racketEnd;
+    }
+
+    // Check if ball is near racket radius
+    // const nearRacket = Math.abs(dist - racket.radius) < ball.radius + 5;
+    const margin = Math.max(ball.radius + 5, ball.speed);
+    const nearRacket = Math.abs(dist - racket.radius) < margin;
+    
+    if (inRacketArc && nearRacket && hitCooldown === 0) {
+      console.log("HIT");
+      score++;
+      hitCooldown = 5; // ignore hits for next 5 frames
+      createSparks(ball.x, ball.y, 20);
+    // }
+    // if(inRacketArc && nearRacket) {
+    //   // Bounce ball
+
+      // Normal at racket = racket.angle
+      const normalAngle = racket.angle;
+      var newAngle = 2 * normalAngle - ball.angle + Math.PI;
+      console.log('new angle: ', newAngle);
+
+      ball.angle = newAngle;
+      
+      // Push ball outside racket to avoid sticking
+      const safeDistance = racket.radius - ball.radius - 30; 
+      ball.x = centerX + safeDistance * Math.cos(ballAngle);
+      ball.y = centerY + safeDistance * Math.sin(ballAngle);
+      
+       // --- PLAY SOUND ---
+      const sound = document.getElementById('hitSound');
+      sound.volume = 0.3;
+      sound.currentTime = 0;
+      sound.play();
+    }
+
     if (!forceField) {
       if (dist + ball.radius > circleRadius) {
         gameEnded = true;
@@ -549,62 +648,6 @@ function clearAllTimeouts() {
       }
     }
 
-    // Check racket hit
-
-    // Ball angle around circle center
-    let ballAngle = Math.atan2(dy, dx);
-    if(ballAngle < 0) ballAngle += 2 * Math.PI;
-
-    // Racket start and end angles (0-2PI)
-    let racketStart = racket.angle - (racket.width * Math.PI / 180) / 2;
-    let racketEnd = racket.angle + (racket.width * Math.PI / 180) / 2;
-
-    // Normalize angles to 0-2PI
-    if(racketStart < 0) racketStart += 2 * Math.PI;
-    if(racketEnd < 0) racketEnd += 2 * Math.PI;
-    if(racketStart > 2 * Math.PI) racketStart -= 2 * Math.PI;
-    if(racketEnd > 2 * Math.PI) racketEnd -= 2 * Math.PI;
-
-    let inRacketArc = false;
-
-    if(racketStart < racketEnd) {
-      inRacketArc = ballAngle >= racketStart && ballAngle <= racketEnd;
-    } else {
-      // arc crosses 0 radians line
-      inRacketArc = ballAngle >= racketStart || ballAngle <= racketEnd;
-    }
-
-    // Check if ball is near racket radius
-    const nearRacket = Math.abs(dist - racket.radius) < ball.radius + 5;
-
-    if (inRacketArc && nearRacket && hitCooldown === 0) {
-      console.log("HIT");
-      score++;
-      hitCooldown = 5; // ignore hits for next 5 frames
-      createSparks(ball.x, ball.y, 20);
-    // }
-    // if(inRacketArc && nearRacket) {
-    //   // Bounce ball
-
-      // Normal at racket = racket.angle
-      const normalAngle = racket.angle;
-      var newAngle = 2 * normalAngle - ball.angle + Math.PI;
-      console.log('new angle: ', newAngle);
-
-      ball.angle = newAngle;
-      
-      // Push ball outside racket to avoid sticking
-      const safeDistance = racket.radius - ball.radius - 6; 
-      ball.x = centerX + safeDistance * Math.cos(ballAngle);
-      ball.y = centerY + safeDistance * Math.sin(ballAngle);
-
-      
-       // --- PLAY SOUND ---
-      const sound = document.getElementById('hitSound');
-      sound.volume = 0.3;
-      sound.currentTime = 0;
-      sound.play();
-    }
 
     updateSparks();
     if (ballStarted == true) trySpawnPickup();
