@@ -951,6 +951,7 @@ function applyPickupEffect(type) {
       document.getElementById('powerUpLabel').textContent = `CHAOS ON`;
       setTimeout(() => { 
         ball.speed = oldBallSpeed; 
+        if (ball.speed < 4) ball.speed = 4;
         oldBallSpeed = -1;
         document.getElementById('powerUpLabel').textContent = ``;
       }, 10000);
