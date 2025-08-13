@@ -679,7 +679,7 @@ function clearAllTimeouts() {
 
   function drawStatic() {
     const staticDensity = 300;  // Number of static dots per frame
-    ctx.fillStyle = 'rgba(0,255,0,0.2)'; // faint green dots
+    ctx.fillStyle = 'rgba(0,255,0,1)'; // faint green dots
 
     for (let i = 0; i < staticDensity; i++) {
       // Random point inside bounding square of circle
@@ -690,7 +690,7 @@ function clearAllTimeouts() {
       const dx = x - centerX;
       const dy = y - centerY;
       if (dx*dx + dy*dy <= circleRadius * circleRadius) {
-        ctx.fillRect(x, y, 1, 1);
+        ctx.fillRect(x, y, 3, 3);
       }
     }
   }
@@ -1010,12 +1010,12 @@ function drawPickups() {
       drawRacket();
     }
 
-    drawVignette();
-    drawScanlines();
     drawStatic();
-    drawSparks();
-    drawPickups();
-    if (forceField) drawCircle();
+    // drawVignette();
+    // drawScanlines();
+    // drawSparks();
+    // drawPickups();
+    // if (forceField) drawCircle();
   }
 
   function loop() {
