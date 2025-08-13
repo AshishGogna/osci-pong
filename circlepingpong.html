@@ -190,7 +190,7 @@ canvas {
   let ballStarted = false;
 
   // Difficulty settings
-  const SPEED_INCREMENT = 0.002; // increase per frame
+  const SPEED_INCREMENT = 0.0002; // increase per frame
   const MAX_BALL_SPEED = 12;     // cap speed
 
   let score = 0;
@@ -287,6 +287,10 @@ canvas {
   explosionParticles = [];
   sparks = [];
 
+  activePickups = [];
+  forceField = false;
+  racket.width = 60;
+
   // Hide game over menu, show start menu
   document.getElementById('gameOverHud').style.display = 'none';
   document.getElementById('gameStartHud').style.display = 'block';
@@ -314,6 +318,10 @@ canvas {
   // Clear particles and sparks
   explosionParticles = [];
   sparks = [];
+
+  activePickups = [];
+  forceField = false;
+  racket.width = 60;
 
   // Hide game over menu, show start menu
   document.getElementById('gameOverHud').style.display = 'none';
@@ -370,6 +378,7 @@ canvas {
 }
 
   let hitCooldown = 0;
+  let forceField = false;
   function update() {
 
     if (gameEnded) {
@@ -397,29 +406,31 @@ canvas {
     const dy = ball.y - centerY;
     const dist = Math.sqrt(dx*dx + dy*dy);
 
-    if (dist + ball.radius > circleRadius) {
-      gameEnded = true;
-      createExplosion(ball.x, ball.y);
-      document.getElementById('gameOverHud').style.display = 'block';
-      document.getElementById('gameStartHud').style.display = 'none';
-      document.getElementById('hud').classList.add('blink');
-      return;
+    if (!forceField) {
+      if (dist + ball.radius > circleRadius) {
+        gameEnded = true;
+        createExplosion(ball.x, ball.y);
+        document.getElementById('gameOverHud').style.display = 'block';
+        document.getElementById('gameStartHud').style.display = 'none';
+        document.getElementById('hud').classList.add('blink');
+        return;
+      }
+    } else {
+      // Bounce off circle boundary
+      if(dist + ball.radius > circleRadius) {
+        // Reflect ball angle based on normal at point of contact
+
+        // Normal angle = angle from center to ball
+        const normalAngle = Math.atan2(dy, dx);
+        // Incoming angle = ball.angle
+        // Reflection formula: reflectedAngle = 2 * normalAngle - incomingAngle + PI
+        ball.angle = 2 * normalAngle - ball.angle + Math.PI;
+
+        // Move ball just inside boundary
+        ball.x = centerX + (circleRadius - ball.radius) * Math.cos(normalAngle);
+        ball.y = centerY + (circleRadius - ball.radius) * Math.sin(normalAngle);
+      }
     }
-
-    // Bounce off circle boundary
-    // if(dist + ball.radius > circleRadius) {
-    //   // Reflect ball angle based on normal at point of contact
-
-    //   // Normal angle = angle from center to ball
-    //   const normalAngle = Math.atan2(dy, dx);
-    //   // Incoming angle = ball.angle
-    //   // Reflection formula: reflectedAngle = 2 * normalAngle - incomingAngle + PI
-    //   ball.angle = 2 * normalAngle - ball.angle + Math.PI;
-
-    //   // Move ball just inside boundary
-    //   ball.x = centerX + (circleRadius - ball.radius) * Math.cos(normalAngle);
-    //   ball.y = centerY + (circleRadius - ball.radius) * Math.sin(normalAngle);
-    // }
 
     // Check racket hit
 
@@ -469,6 +480,8 @@ canvas {
     }
 
     updateSparks();
+    trySpawnPickup();
+    updatePickups();
   }
 
   function drawVignette() {
@@ -634,6 +647,145 @@ function drawSparks() {
   });
 }
 
+// ======== Power-up / Obstacle System ========
+
+let activePickups = [];
+let timeSinceLastSpawn = 0;
+const spawnCooldown = 120; // frames, ~2 seconds at 60fps
+let balls = [];
+
+function getSpawnProbabilities(ballSpeed, score) {
+  let slowMoProb      = 0.05 + 0.2 * Math.min(ballSpeed / MAX_BALL_SPEED, 1);
+  let forceFieldProb  = 0.05 + 0.1 * Math.min(score / 10, 1);
+  let halfRacketProb  = 0.05 + 0.2 * Math.min(ballSpeed / MAX_BALL_SPEED, 1);
+  let multiBallProb   = 0.02 + 0.1 * Math.min(score / 10, 1);
+  return { slowMoProb, forceFieldProb, halfRacketProb, multiBallProb };
+}
+
+function getRandomAngle(minDistanceFromPaddle = Math.PI/4) {
+  let angle;
+  do {
+    angle = Math.random() * 2 * Math.PI;
+  } while(Math.abs(angle - racket.angle) < minDistanceFromPaddle);
+  return angle;
+}
+
+function spawnPickup(type) {
+  activePickups.push({
+    type,
+    angle: getRandomAngle(),
+    radius: circleRadius,
+    lifetime: 600 // frames (~10 sec)
+  });
+}
+
+function spawnObstacle(type) {
+  activePickups.push({
+    type,
+    angle: getRandomAngle(),
+    radius: circleRadius,
+    lifetime: 600
+  });
+}
+
+function trySpawnPickup() {
+  timeSinceLastSpawn++;
+  if (timeSinceLastSpawn < spawnCooldown) return;
+
+  const probs = getSpawnProbabilities(ball.speed, score);
+  const rand = Math.random();
+
+  // spawnPickup('forceField');
+
+  if (rand < probs.slowMoProb) spawnPickup('multiBall');
+  else if (rand < probs.slowMoProb + probs.multiRacketProb) spawnPickup('forceField');
+  else if (rand < probs.slowMoProb + probs.multiRacketProb + probs.halfRacketProb) spawnObstacle('halfRacket');
+  else if (rand < probs.slowMoProb + probs.multiRacketProb + probs.halfRacketProb + probs.multiBallProb) spawnObstacle('multiBall');
+
+  timeSinceLastSpawn = 0;
+}
+
+function updatePickups() {
+  for (let i = activePickups.length - 1; i >= 0; i--) {
+    const p = activePickups[i];
+
+    // decrease lifetime
+    p.lifetime--;
+    if (p.lifetime <= 0) {
+      activePickups.splice(i, 1);
+      continue;
+    }
+
+    // Check collision with racket
+    const dx = centerX + p.radius * Math.cos(p.angle) - (centerX + racket.radius * Math.cos(racket.angle));
+    const dy = centerY + p.radius * Math.sin(p.angle) - (centerY + racket.radius * Math.sin(racket.angle));
+    const dist = Math.sqrt(dx*dx + dy*dy);
+
+    if(dist < 15) { // pick threshold
+      console.log("PICKUP", p.type);
+      applyPickupEffect(p.type);
+      activePickups.splice(i, 1);
+    }
+  }
+}
+
+function applyPickupEffect(type) {
+  switch(type) {
+    case 'slowMo':
+      ball.speed = Math.max(ball.speed * 0.5, 2);
+      break;
+    case 'forceField':
+      forceField = true;
+      setTimeout(() => { forceField = false; }, 10000);
+      break;
+    case 'halfRacket':
+      racket.width = 30; // shrink temporarily
+      setTimeout(() => { racket.width = 60; }, 10000);
+      break;
+    case 'multiBall':
+      var oldBallSpeed = ball.speed;
+      ball.speed = Math.max(ball.speed * 2, 2);
+      setTimeout(() => { ball.speed = oldBallSpeed; }, 10000);
+    break;
+  }
+}
+
+// Draw pickups
+function drawPickups() {
+  activePickups.forEach(p => {
+    const x = centerX + (p.radius - 10) * Math.cos(p.angle);
+    const y = centerY + (p.radius - 10) * Math.sin(p.angle);
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Tangent angle along circle
+    let tangentAngle = p.angle + Math.PI / 2;
+
+    // Flip if tangent points downward
+    if (Math.sin(p.angle) > 0) {  // bottom half
+      tangentAngle += Math.PI;
+    }
+
+    ctx.rotate(tangentAngle);
+
+    ctx.fillStyle = '#0f0';
+    ctx.font = 'bold 16px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    let icon = '';
+    switch(p.type) {
+      case 'slowMo': icon = 'SLOW MO'; break;
+      case 'forceField': icon = 'FORCE FIELD'; break;
+      case 'halfRacket': icon = 'SHRINK'; break;
+      case 'multiBall': icon = 'CHAOS'; break;
+    }
+
+    ctx.fillText(icon, 0, 0);
+    ctx.restore();
+  });
+}
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
@@ -651,6 +803,7 @@ function drawSparks() {
     drawScanlines();
     drawStatic();
     drawSparks();
+    drawPickups();
   }
 
   function loop() {
